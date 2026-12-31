@@ -3,48 +3,49 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sokakların Hafızası — Prototip</title>
+    <title>Bir Zamanlar — Oynanabilir Dikey Dilim</title>
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
     <main class="app">
       <header class="header">
-        <p class="eyebrow">Web / 2,5D Prototip</p>
-        <h1>Sokakların Hafızası</h1>
-        <p>Memo arabaya biner, yarışa gider. Kazaya yaklaşırken kontrol hikâyeye geçer.</p>
+        <p class="eyebrow">Oynanabilir Dikey Dilim</p>
+        <h1>Bir Zamanlar</h1>
+        <p>2000–2004 • Çınarlı Mahallesi • Arda’nın hafıza yolculuğu</p>
       </header>
 
-      <section class="game-shell" aria-label="Oynanabilir prototip">
-        <canvas id="game-canvas" width="960" height="540" aria-label="Memo'nun sürüş sahnesi"></canvas>
+      <section class="game-shell" aria-label="Bir Zamanlar oynanabilir prototipi">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Oyun sahnesi"></canvas>
         <div class="hud">
-          <span id="phase-label">Hazırlık</span>
+          <span id="phase-label">Başlangıç</span>
           <span>Hız <strong id="speed-value">0</strong> km/s</span>
           <span>Mesafe <strong id="distance-value">0</strong> m</span>
         </div>
       </section>
 
-      <p id="message" class="message" role="status">Memo arabasının yanında. E ile arabaya bin.</p>
+      <p id="message" class="message" role="status">Bir Zamanlar — 2000–2004, Çınarlı Mahallesi.</p>
+      <div id="actions" class="actions" aria-label="Oynanış eylemleri"></div>
+      <button id="restart-button" class="restart" type="button">Baştan başla (R)</button>
 
-      <div class="actions">
-        <button id="enter-button" type="button">Arabaya bin (E)</button>
-        <button id="restart-button" type="button" hidden>Baştan başla (R)</button>
-      </div>
+      <section class="journal" aria-label="Anı günlüğü">
+        <h2>Anı Günlüğü</h2>
+        <ul id="journal-list"></ul>
+      </section>
 
-      <section class="controls" aria-label="Kontroller">
-        <h2>Kontroller</h2>
+      <section class="controls" aria-label="Sürüş kontrolleri">
+        <h2>Sürüş Kontrolleri</h2>
         <ul>
-          <li><kbd>E</kbd> arabaya bin</li>
-          <li><kbd>W</kbd> / <kbd>↑</kbd> hızlan</li>
-          <li><kbd>S</kbd> / <kbd>↓</kbd> fren yap</li>
+          <li><kbd>W</kbd> / <kbd>↑</kbd> gaz</li>
+          <li><kbd>S</kbd> / <kbd>↓</kbd> fren</li>
           <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> direksiyon</li>
           <li><kbd>R</kbd> başa dön</li>
         </ul>
       </section>
 
-      <div class="touch-controls" aria-label="Dokunmatik kontroller">
+      <div class="touch-controls" aria-label="Dokunmatik sürüş kontrolleri">
         <button type="button" data-control="left" aria-label="Sola dön">←</button>
-        <button type="button" data-control="throttle" aria-label="Hızlan">Gaz</button>
-        <button type="button" data-control="brake" aria-label="Fren yap">Fren</button>
+        <button type="button" data-control="throttle" aria-label="Gaz">Gaz</button>
+        <button type="button" data-control="brake" aria-label="Fren">Fren</button>
         <button type="button" data-control="right" aria-label="Sağa dön">→</button>
       </div>
     </main>

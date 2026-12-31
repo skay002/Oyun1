@@ -13,7 +13,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(circle at top, rgba(120, 72, 45, 0.25), transparent 40%),
+    radial-gradient(circle at top, rgba(120, 72, 45, 0.25), transparent 42%),
     #080a12;
 }
 
@@ -34,10 +34,6 @@ button:focus-visible {
   outline: none;
 }
 
-button[hidden] {
-  display: none;
-}
-
 .app {
   width: min(1040px, calc(100% - 2rem));
   margin: 0 auto;
@@ -54,7 +50,6 @@ button[hidden] {
 }
 
 .header p {
-  max-width: 720px;
   margin: 0;
   color: #c9bda9;
   line-height: 1.6;
@@ -109,13 +104,18 @@ canvas {
   line-height: 1.6;
 }
 
-.actions,
-.touch-controls {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
 
+.restart {
+  margin-top: 0.75rem;
+  background: transparent;
+}
+
+.journal,
 .controls {
   margin-top: 1.5rem;
   padding: 1rem 1.25rem;
@@ -124,11 +124,13 @@ canvas {
   background: rgba(255, 255, 255, 0.03);
 }
 
+.journal h2,
 .controls h2 {
   margin: 0 0 0.75rem;
   font-size: 1rem;
 }
 
+.journal ul,
 .controls ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -152,6 +154,7 @@ kbd {
 .touch-controls {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
   margin-top: 1rem;
 }
 
