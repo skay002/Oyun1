@@ -1,4 +1,10 @@
-import { PHASES, createInitialState, enterCar, update } from './prototype.js';
+import {
+  PHASES,
+  createInitialState,
+  getAvailableActions,
+  performAction,
+  update,
+} from './prototype.js';
 
 const canvas = document.querySelector('#game-canvas');
 const context = canvas.getContext('2d');
@@ -6,8 +12,9 @@ const phaseLabel = document.querySelector('#phase-label');
 const speedValue = document.querySelector('#speed-value');
 const distanceValue = document.querySelector('#distance-value');
 const message = document.querySelector('#message');
-const enterButton = document.querySelector('#enter-button');
+const actionsElement = document.querySelector('#actions');
 const restartButton = document.querySelector('#restart-button');
+const journalList = document.querySelector('#journal-list');
 const width = canvas.width;
 const height = canvas.height;
 const input = {
@@ -27,15 +34,27 @@ const keyMap = {
   KeyD: 'right',
 };
 const phaseLabels = {
-  [PHASES.INTRO]: 'Hazırlık',
-  [PHASES.DRIVING]: 'Sürüş',
-  [PHASES.TAKEOVER]: 'Hikâye devreye giriyor',
+  [PHASES.TITLE]: 'Başlangıç',
+  [PHASES.RACE]: 'Son Yarış',
   [PHASES.CRASH]: 'Kaza',
-  [PHASES.WAKE]: 'Bugün',
+  [PHASES.HOSPITAL]: 'Hastane',
+  [PHASES.NEIGHBORHOOD]: 'Çınarlı Mahallesi',
+  [PHASES.CAFE]: 'İnternet Kafe',
+  [PHASES.FLASHBACK]: 'Anı: LAN Gecesi',
+  [PHASES.RETURN]: 'Bugün',
+};
+const journalLabels = {
+  'ilk-fotoğraf': 'İlk fotoğraf',
+  'bakkal-anisi': 'Bakkal anısı',
+  'okul-yolu-anisi': 'Okul yolu anısı',
+  'nermin-anisi': 'Nermin Hanım ve internet kafe',
+  'mert-lan-takimi': 'Mert ve LAN takımı',
+  'elif-bulusma': 'Elif ve buluşma',
 };
 
 let state = createInitialState();
 let previousTime = performance.now();
+let actionSignature = '';
 
 window.addEventListener('keydown', (event) => {
   const control = keyMap[event.code];
@@ -45,12 +64,15 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
   }
 
-  if (event.code === 'KeyE' && !event.repeat) {
-    state = enterCar(state);
-  }
-
   if (event.code === 'KeyR' && !event.repeat) {
     state = createInitialState();
+  }
+
+  if (event.code === 'Enter' && !event.repeat) {
+    const [action] = getAvailableActions(state);
+    if (action) {
+      state = performAction(state, action.id);
+    }
   }
 });
 
@@ -61,10 +83,6 @@ window.addEventListener('keyup', (event) => {
     input[control] = false;
     event.preventDefault();
   }
-});
-
-enterButton.addEventListener('click', () => {
-  state = enterCar(state);
 });
 
 restartButton.addEventListener('click', () => {
@@ -101,20 +119,51 @@ function updateDom(currentState) {
   speedValue.textContent = Math.round(currentState.speed);
   distanceValue.textContent = Math.round(currentState.distance);
   message.textContent = currentState.message;
-  enterButton.hidden = currentState.phase !== PHASES.INTRO;
-  restartButton.hidden = currentState.phase === PHASES.INTRO;
+
+  const signature = JSON.stringify({
+    phase: currentState.phase,
+    flags: currentState.flags,
+    journal: currentState.journal,
+  });
+
+  if (signature !== actionSignature) {
+    actionSignature = signature;
+    const actions = getAvailableActions(currentState);
+    actionsElement.replaceChildren(...actions.map((action) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action.label;
+      button.addEventListener('click', () => {
+        state = performAction(state, action.id);
+      });
+      return button;
+    }));
+
+    const entries = currentState.journal.length > 0
+      ? currentState.journal.map((id) => {
+        const item = document.createElement('li');
+        item.textContent = journalLabels[id] || id;
+        return item;
+      })
+      : [document.createElement('li')];
+
+    if (currentState.journal.length === 0) {
+      entries[0].textContent = 'Henüz anı yok.';
+    }
+    journalList.replaceChildren(...entries);
+  }
 }
 
 function render(currentState, time) {
   context.clearRect(0, 0, width, height);
 
-  if (currentState.phase === PHASES.INTRO) {
-    drawIntro(time);
+  if (currentState.phase === PHASES.TITLE) {
+    drawTitle();
     return;
   }
 
-  if (currentState.phase === PHASES.WAKE) {
-    drawWake(time);
+  if (currentState.phase === PHASES.RACE) {
+    drawRoad(currentState, time);
     return;
   }
 
@@ -123,83 +172,49 @@ function render(currentState, time) {
     return;
   }
 
-  drawRoad(currentState, time);
-
-  if (currentState.phase === PHASES.TAKEOVER) {
-    drawTakeover(currentState, time);
+  if (currentState.phase === PHASES.HOSPITAL) {
+    drawHospital(time);
+    return;
   }
+
+  if (currentState.phase === PHASES.NEIGHBORHOOD) {
+    drawNeighborhood(false);
+    return;
+  }
+
+  if (currentState.phase === PHASES.CAFE) {
+    drawCafe(false);
+    return;
+  }
+
+  if (currentState.phase === PHASES.FLASHBACK) {
+    drawCafe(true);
+    drawFlashbackOverlay(currentState);
+    return;
+  }
+
+  drawNeighborhood(true);
 }
 
-function drawIntro(time) {
-  const sky = context.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#0b1020');
-  sky.addColorStop(1, '#2a1730');
-  context.fillStyle = sky;
+function drawTitle() {
+  const background = context.createLinearGradient(0, 0, width, height);
+  background.addColorStop(0, '#2a1730');
+  background.addColorStop(0.55, '#17202d');
+  background.addColorStop(1, '#080b12');
+  context.fillStyle = background;
   context.fillRect(0, 0, width, height);
 
-  context.fillStyle = '#11151f';
-  context.fillRect(0, height * 0.62, width, height * 0.38);
-  context.fillStyle = '#1d2029';
-  context.fillRect(width * 0.08, height * 0.25, width * 0.34, height * 0.4);
+  context.fillStyle = '#f4ead8';
+  context.font = 'bold 72px sans-serif';
+  context.textAlign = 'center';
+  context.fillText('BİR ZAMANLAR', width / 2, height * 0.42);
   context.fillStyle = '#e7a85c';
-  context.fillRect(width * 0.14, height * 0.34, width * 0.08, height * 0.1);
-  context.fillStyle = '#252a35';
-  context.fillRect(width * 0.42, height * 0.42, width * 0.42, height * 0.24);
-  drawCarSide(width * 0.52, height * 0.68, 1.15);
-  drawMemo(width * 0.36, height * 0.67 + Math.sin(time * 2) * 2);
-
+  context.font = '24px sans-serif';
+  context.fillText('2000–2004 • Çınarlı Mahallesi', width / 2, height * 0.54);
   context.fillStyle = 'rgba(244, 234, 216, 0.75)';
   context.font = '20px sans-serif';
-  context.fillText("2000'ler İstanbul • Gece", width * 0.08, height * 0.16);
-}
-
-function drawCarSide(x, y, scale) {
-  context.save();
-  context.translate(x, y);
-  context.scale(scale, scale);
-  context.fillStyle = '#8f3f35';
-  context.fillRect(-90, -35, 180, 45);
-  context.fillRect(-55, -65, 100, 35);
-  context.fillStyle = '#27313d';
-  context.fillRect(-45, -58, 34, 24);
-  context.fillRect(0, -58, 34, 24);
-  context.fillStyle = '#11131a';
-  drawWheel(-55, 12, 20);
-  drawWheel(55, 12, 20);
-  context.restore();
-}
-
-function drawWheel(x, y, radius) {
-  context.beginPath();
-  context.arc(x, y, radius, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = '#3b404a';
-  context.beginPath();
-  context.arc(x, y, radius * 0.45, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = '#11131a';
-}
-
-function drawMemo(x, y) {
-  context.strokeStyle = '#e7c39a';
-  context.fillStyle = '#e7c39a';
-  context.lineWidth = 8;
-  context.lineCap = 'round';
-  context.beginPath();
-  context.arc(x, y - 70, 14, 0, Math.PI * 2);
-  context.fill();
-  context.beginPath();
-  context.moveTo(x, y - 52);
-  context.lineTo(x, y - 10);
-  context.moveTo(x, y - 40);
-  context.lineTo(x - 22, y - 20);
-  context.moveTo(x, y - 40);
-  context.lineTo(x + 22, y - 25);
-  context.moveTo(x, y - 10);
-  context.lineTo(x - 18, y + 25);
-  context.moveTo(x, y - 10);
-  context.lineTo(x + 18, y + 25);
-  context.stroke();
+  context.fillText('Arda’nın hafıza yolculuğu', width / 2, height * 0.64);
+  context.textAlign = 'start';
 }
 
 function drawRoad(currentState, time) {
@@ -216,25 +231,7 @@ function drawRoad(currentState, time) {
   context.fill();
 
   drawBuildings(currentState.distance, horizon);
-
-  context.fillStyle = '#343038';
-  context.beginPath();
-  context.moveTo(width * 0.38, horizon);
-  context.lineTo(width * 0.62, horizon);
-  context.lineTo(width * 1.08, height);
-  context.lineTo(width * -0.08, height);
-  context.closePath();
-  context.fill();
-
-  context.fillStyle = '#20242c';
-  context.beginPath();
-  context.moveTo(width * 0.43, horizon);
-  context.lineTo(width * 0.57, horizon);
-  context.lineTo(width * 0.9, height);
-  context.lineTo(width * 0.1, height);
-  context.closePath();
-  context.fill();
-
+  drawRoadSurface(horizon);
   drawLaneMarkers(currentState.distance, horizon);
   drawStreetLights(currentState.distance, horizon);
 
@@ -266,6 +263,26 @@ function drawBuildings(distance, horizon) {
       }
     }
   }
+}
+
+function drawRoadSurface(horizon) {
+  context.fillStyle = '#343038';
+  context.beginPath();
+  context.moveTo(width * 0.38, horizon);
+  context.lineTo(width * 0.62, horizon);
+  context.lineTo(width * 1.08, height);
+  context.lineTo(width * -0.08, height);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = '#20242c';
+  context.beginPath();
+  context.moveTo(width * 0.43, horizon);
+  context.lineTo(width * 0.57, horizon);
+  context.lineTo(width * 0.9, height);
+  context.lineTo(width * 0.1, height);
+  context.closePath();
+  context.fill();
 }
 
 function drawLaneMarkers(distance, horizon) {
@@ -336,40 +353,6 @@ function drawCarRear(currentState, time) {
   context.restore();
 }
 
-function drawTakeover(currentState, time) {
-  const intensity = Math.min(1, currentState.takeoverElapsed / 2);
-
-  context.save();
-  for (let index = 0; index < 8; index += 1) {
-    const y = (Math.sin(time * 7 + index * 13) * 0.5 + 0.5) * height;
-    const sliceHeight = 18 + (index % 3) * 14;
-    const offset = Math.sin(time * 11 + index) * 35 * intensity;
-    context.drawImage(canvas, 0, y, width, sliceHeight, offset, y, width, sliceHeight);
-  }
-  context.restore();
-
-  context.fillStyle = 'rgba(231, 168, 92, 0.12)';
-  context.fillRect(0, 0, width, height);
-  context.strokeStyle = 'rgba(255, 230, 180, 0.45)';
-  context.lineWidth = 4;
-
-  for (let index = 0; index < 5; index += 1) {
-    context.strokeRect(width * 0.08 + index * 54, height * 0.68 - index * 24, 46, 34);
-  }
-
-  context.fillStyle = 'rgba(255, 240, 200, 0.92)';
-  context.font = 'bold 44px sans-serif';
-  context.textAlign = 'center';
-  const text = currentState.takeoverElapsed < 2 ? 'Memo, dur!' : 'Anılar geri dönüyor...';
-  context.fillText(text, width / 2, height * 0.24);
-  context.textAlign = 'start';
-
-  if (currentState.takeoverElapsed < 0.18) {
-    context.fillStyle = `rgba(255, 255, 255, ${0.5 * (1 - currentState.takeoverElapsed / 0.18)})`;
-    context.fillRect(0, 0, width, height);
-  }
-}
-
 function drawCrash(currentState) {
   context.fillStyle = '#000000';
   context.fillRect(0, 0, width, height);
@@ -380,20 +363,12 @@ function drawCrash(currentState) {
   }
 }
 
-function drawWake(time) {
+function drawHospital(time) {
   const background = context.createLinearGradient(0, 0, 0, height);
   background.addColorStop(0, '#101827');
   background.addColorStop(1, '#080b12');
   context.fillStyle = background;
   context.fillRect(0, 0, width, height);
-
-  context.fillStyle = '#182438';
-  context.fillRect(width * 0.68, height * 0.16, width * 0.2, height * 0.28);
-  context.fillStyle = '#e7a85c';
-
-  for (let index = 0; index < 8; index += 1) {
-    context.fillRect(width * 0.7 + (index % 4) * 42, height * 0.22 + Math.floor(index / 4) * 54, 12, 18);
-  }
 
   context.fillStyle = '#2b3140';
   context.fillRect(width * 0.12, height * 0.58, width * 0.55, height * 0.18);
@@ -421,7 +396,118 @@ function drawWake(time) {
   context.stroke();
   context.fillStyle = 'rgba(244, 234, 216, 0.75)';
   context.font = '20px sans-serif';
-  context.fillText('BUGÜN', width * 0.08, height * 0.16);
+  context.fillText('HASTANE', width * 0.08, height * 0.16);
+}
+
+function drawNeighborhood(returning) {
+  const sky = context.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, returning ? '#1b2430' : '#101827');
+  sky.addColorStop(1, '#080b12');
+  context.fillStyle = sky;
+  context.fillRect(0, 0, width, height);
+
+  context.fillStyle = '#252a35';
+  context.fillRect(0, height * 0.7, width, height * 0.3);
+  context.fillStyle = '#34343a';
+  context.fillRect(0, height * 0.76, width, height * 0.12);
+
+  drawBuilding(width * 0.06, height * 0.28, width * 0.25, height * 0.34, 'İNTERNET KAFE', returning);
+  drawBuilding(width * 0.38, height * 0.36, width * 0.22, height * 0.26, 'BAKKAL', returning);
+  drawBuilding(width * 0.66, height * 0.24, width * 0.27, height * 0.38, 'OKUL YOLU', returning);
+  drawPerson(width * 0.5, height * 0.72, '#e7c39a');
+
+  context.fillStyle = 'rgba(244, 234, 216, 0.75)';
+  context.font = '20px sans-serif';
+  context.fillText(returning ? 'BUGÜN • ÇINARLI MAHALLESİ' : 'ÇINARLI MAHALLESİ', width * 0.06, height * 0.14);
+}
+
+function drawBuilding(x, y, buildingWidth, buildingHeight, label, returning) {
+  context.fillStyle = returning ? '#2d2a2a' : '#1b2230';
+  context.fillRect(x, y, buildingWidth, buildingHeight);
+  context.fillStyle = returning ? '#e7a85c' : '#79a7c7';
+
+  for (let index = 0; index < 3; index += 1) {
+    context.fillRect(x + 18 + index * 42, y + 24, 20, 26);
+  }
+
+  context.fillStyle = '#f4ead8';
+  context.font = 'bold 16px sans-serif';
+  context.fillText(label, x + 12, y + buildingHeight - 16);
+}
+
+function drawCafe(flashback) {
+  const background = context.createLinearGradient(0, 0, 0, height);
+  background.addColorStop(0, flashback ? '#3a2418' : '#101827');
+  background.addColorStop(1, flashback ? '#1d130e' : '#080b12');
+  context.fillStyle = background;
+  context.fillRect(0, 0, width, height);
+
+  context.fillStyle = flashback ? '#4a2f1d' : '#222a38';
+  context.fillRect(0, height * 0.62, width, height * 0.38);
+  context.fillStyle = flashback ? '#6b4426' : '#303a4a';
+  context.fillRect(width * 0.08, height * 0.68, width * 0.84, height * 0.12);
+
+  drawCRT(width * 0.16, height * 0.34, flashback);
+  drawCRT(width * 0.42, height * 0.34, flashback);
+  drawCRT(width * 0.68, height * 0.34, flashback);
+
+  context.fillStyle = flashback ? '#f0d7ae' : '#c9bda9';
+  context.beginPath();
+  context.arc(width * 0.84, height * 0.5, 18, 0, Math.PI * 2);
+  context.fill();
+  context.fillRect(width * 0.82, height * 0.54, 34, 70);
+
+  if (flashback) {
+    drawPerson(width * 0.28, height * 0.72, '#e7c39a');
+    drawPerson(width * 0.58, height * 0.72, '#c9bda9');
+  }
+
+  context.fillStyle = '#f4ead8';
+  context.font = '20px sans-serif';
+  context.fillText(flashback ? '2003 • İNTERNET KAFE' : 'İNTERNET KAFE', width * 0.06, height * 0.14);
+}
+
+function drawCRT(x, y, on) {
+  context.fillStyle = '#11131a';
+  context.fillRect(x, y, 120, 90);
+  context.fillStyle = on ? '#79c7a3' : '#34404a';
+  context.fillRect(x + 12, y + 12, 96, 58);
+  context.fillStyle = '#11131a';
+  context.fillRect(x + 52, y + 90, 16, 20);
+  context.fillRect(x + 32, y + 110, 56, 10);
+}
+
+function drawPerson(x, y, color) {
+  context.strokeStyle = color;
+  context.fillStyle = color;
+  context.lineWidth = 7;
+  context.lineCap = 'round';
+  context.beginPath();
+  context.arc(x, y - 58, 12, 0, Math.PI * 2);
+  context.fill();
+  context.beginPath();
+  context.moveTo(x, y - 42);
+  context.lineTo(x, y - 8);
+  context.moveTo(x, y - 32);
+  context.lineTo(x - 18, y - 16);
+  context.moveTo(x, y - 32);
+  context.lineTo(x + 18, y - 16);
+  context.moveTo(x, y - 8);
+  context.lineTo(x - 15, y + 22);
+  context.moveTo(x, y - 8);
+  context.lineTo(x + 15, y + 22);
+  context.stroke();
+}
+
+function drawFlashbackOverlay(currentState) {
+  context.fillStyle = 'rgba(231, 168, 92, 0.1)';
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = 'rgba(255, 240, 200, 0.92)';
+  context.font = 'bold 34px sans-serif';
+  context.textAlign = 'center';
+  const text = currentState.flags.flashbackComplete ? 'Anı tamamlandı' : 'Bir arkadaşını takıma çağır';
+  context.fillText(text, width / 2, height * 0.24);
+  context.textAlign = 'start';
 }
 
 requestAnimationFrame(frame);
