@@ -4,6 +4,16 @@ Word tasarım dokümanındaki **Bir Zamanlar** oyununa göre Arda’nın gece ya
 
 Tam oyun hedefi dokümanda olduğu gibi **Godot 4 / 3D**dir. Bu repo, hikâye ve oynanış bağlantılarını hızlı test etmek için tarayıcı tabanlı bir dikey dilim içerir.
 
+## Tek dosya ile çevrimdışı oynama
+
+`bir-zamanlar.html` dosyasını indir ve tarayıcıda aç. Node.js, kurulum veya internet bağlantısı gerekmez.
+
+Bu dosya kaynak dosyalardan üretilir:
+
+```bash
+npm run build:standalone
+```
+
 ## Çalıştırma
 
 Node.js 22 veya üzeri yeterlidir; harici bağımlılık yoktur.
